@@ -1,0 +1,177 @@
+import { getDb, getSettings } from "@/lib/db";
+import { newId } from "@/lib/security";
+import { AppError } from "@/lib/errors";
+import { emitAdmin, emitGame } from "@/lib/realtime";
+import type {
+  AdminLog,
+  GameRound,
+  Prediction,
+  Settings,
+  User,
+} from "@/lib/db/types";
+import type { SettingsInput } from "@/lib/validation";
+
+export async function writeAdminLog(
+  adminId: string,
+  adminEmail: string,
+  action: string,
+  details?: string,
+  targetType?: string,
+  targetId?: string,
+): Promise<void> {
+  const db = await getDb();
+  await db.collections.adminLogs.insertOne({
+    _id: newId(),
+    createdAt: Date.now(),
+    adminId,
+    adminEmail,
+    action,
+    details,
+    targetType,
+    targetId,
+  } as AdminLog);
+  emitAdmin("log", { action, details, at: Date.now() });
+}
+
+export async function getAdminAnalytics() {
+  const db = await getDb();
+  const [allUsers, allRounds, allPredictions, settings] = await Promise.all([
+    db.collections.users.find({}, { limit: 5000 }),
+    db.collections.gameRounds.find({}, { sort: { roundNo: -1 }, limit: 500 }),
+    db.collections.predictions.find({}, { limit: 5000 }),
+    getSettings(),
+  ]);
+  const players = allUsers.filter((u) => u.role === "user");
+  const settled = allRounds.filter((r) => r.status === "settled");
+  const totalPool = settled.reduce((sum, r) => sum + r.totalPool, 0);
+  const totalPayout = allPredictions.reduce((sum, p) => sum + p.payout, 0);
+  const todayStart = new Date().setUTCHours(0, 0, 0, 0);
+
+  const distribution: Record<string, number> = { red: 0, green: 0, violet: 0 };
+  for (const round of settled) if (round.result) distribution[round.result] += 1;
+
+  const chart: { label: string; pool: number; payout: number; rounds: number }[] = [];
+  for (let i = 13; i >= 0; i -= 1) {
+    const day = new Date();
+    day.setUTCHours(0, 0, 0, 0);
+    day.setUTCDate(day.getUTCDate() - i);
+    const start = day.getTime();
+    const end = start + 86_400_000;
+    const dayRounds = settled.filter((r) => r.settledAt && r.settledAt >= start && r.settledAt < end);
+    chart.push({
+      label: day.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
+      pool: dayRounds.reduce((sum, r) => sum + r.totalPool, 0),
+      payout: allPredictions
+        .filter((p) => p.settledAt && p.settledAt >= start && p.settledAt < end)
+        .reduce((sum, p) => sum + p.payout, 0),
+      rounds: dayRounds.length,
+    });
+  }
+
+  return {
+    totalUsers: players.length,
+    activeUsers: players.filter((u) => u.lastLoginAt && u.lastLoginAt >= todayStart).length,
+    totalRounds: settled.length,
+    totalPredictions: allPredictions.length,
+    totalPool,
+    totalPayout,
+    netFlow: totalPool - totalPayout,
+    coinsInCirculation: players.reduce((sum, u) => sum + u.coins, 0),
+    distribution,
+    chart,
+    recentRounds: allRounds.slice(0, 10),
+    recentUsers: [...players].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6),
+    settings,
+  };
+}
+
+export async function listUsers(search = ""): Promise<User[]> {
+  const db = await getDb();
+  const users = await db.collections.users.find({}, { sort: { createdAt: -1 }, limit: 2000 });
+  const query = search.trim().toLowerCase();
+  return users.filter(
+    (u) =>
+      !query ||
+      u.name.toLowerCase().includes(query) ||
+      u.email.toLowerCase().includes(query) ||
+      u.phone.includes(query),
+  );
+}
+
+export async function getUserDetail(userId: string) {
+  const db = await getDb();
+  const [user, predictions, transactions] = await Promise.all([
+    db.collections.users.findOne({ _id: userId }),
+    db.collections.predictions.find({ userId }, { sort: { createdAt: -1 }, limit: 30 }),
+    db.collections.transactions.find({ userId }, { sort: { createdAt: -1 }, limit: 30 }),
+  ]);
+  if (!user) throw new AppError("User not found", "NOT_FOUND", 404);
+  return { user, predictions, transactions };
+}
+
+export async function toggleUserStatus(
+  userId: string,
+  adminId: string,
+  adminEmail: string,
+): Promise<{ isActive: boolean }> {
+  const db = await getDb();
+  const result = await db.exclusive(async (collections) => {
+    const user = await collections.users.findOne({ _id: userId });
+    if (!user) throw new AppError("User not found", "NOT_FOUND", 404);
+    if (user.role === "admin") throw new AppError("Admin accounts cannot be suspended", "FORBIDDEN", 403);
+    const isActive = !user.isActive;
+    await collections.users.updateOne({ _id: userId }, { $set: { isActive } });
+    return { isActive };
+  });
+  await writeAdminLog(
+    adminId,
+    adminEmail,
+    result.isActive ? "activate_user" : "suspend_user",
+    `${result.isActive ? "Activated" : "Suspended"} ${userId}`,
+    "user",
+    userId,
+  );
+  return result;
+}
+
+export async function updateGameSettings(
+  input: SettingsInput,
+  adminId: string,
+  adminEmail: string,
+): Promise<Settings> {
+  const db = await getDb();
+  const updated = await db.exclusive(async (collections) => {
+    const current = await collections.settings.findOne({});
+    if (!current) throw new AppError("Settings not found", "NOT_FOUND", 404);
+    const next: Settings = {
+      ...current,
+      ...input,
+      updatedAt: Date.now(),
+      updatedBy: adminId,
+    };
+    await collections.settings.updateOne({ _id: current._id }, { $set: { ...input, updatedAt: next.updatedAt, updatedBy: adminId } });
+    return next;
+  });
+  await writeAdminLog(adminId, adminEmail, "update_settings", "Game configuration updated", "settings", updated._id);
+  emitGame("config:updated", {
+    roundDurationSec: updated.roundDurationSec,
+    maintenanceMode: updated.maintenanceMode,
+  });
+  emitAdmin("config:updated", updated);
+  return updated;
+}
+
+export async function listAllRounds(limit = 100): Promise<GameRound[]> {
+  const db = await getDb();
+  return db.collections.gameRounds.find({}, { sort: { roundNo: -1 }, limit: Math.min(limit, 300) });
+}
+
+export async function listAllPredictions(limit = 100): Promise<Prediction[]> {
+  const db = await getDb();
+  return db.collections.predictions.find({}, { sort: { createdAt: -1 }, limit: Math.min(limit, 300) });
+}
+
+export async function getAdminLogs(limit = 100): Promise<AdminLog[]> {
+  const db = await getDb();
+  return db.collections.adminLogs.find({}, { sort: { createdAt: -1 }, limit: Math.min(limit, 300) });
+}
