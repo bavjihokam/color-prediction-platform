@@ -22,6 +22,13 @@ export interface SettlementResult {
   pool: number;
   payout: number;
   winnerUserIds: string[];
+  forced: boolean;
+}
+
+/** Strips admin-only override fields before a round reaches a player. */
+function publicRound(round: GameRound): GameRound {
+  const { forcedResult: _result, forcedBy: _by, forcedAt: _at, ...safe } = round;
+  return safe;
 }
 
 /** Unbiased weighted draw using Node's cryptographic random generator. */
@@ -40,7 +47,8 @@ export function drawResult(settings: Settings): Color {
 export async function getActiveRound(): Promise<GameRound | null> {
   const db = await getDb();
   const settings = await getSettings();
-  return db.exclusive((collections) => ensureActiveRound(collections, settings));
+  const round = await db.exclusive((collections) => ensureActiveRound(collections, settings));
+  return round ? publicRound(round) : null;
 }
 
 export async function getRoundById(roundId: string): Promise<GameRound | null> {
@@ -50,10 +58,11 @@ export async function getRoundById(roundId: string): Promise<GameRound | null> {
 
 export async function getRecentRounds(limit = 12): Promise<GameRound[]> {
   const db = await getDb();
-  return db.collections.gameRounds.find(
+  const rounds = await db.collections.gameRounds.find(
     { status: "settled" },
     { sort: { roundNo: -1 }, limit: Math.min(Math.max(limit, 1), 100) },
   );
+  return rounds.map(publicRound);
 }
 
 export async function getLastResults(limit = 20): Promise<GameRound[]> {
@@ -163,7 +172,8 @@ async function settleRoundInternal(
   );
   if (!claimed) return null;
 
-  const result = round.result ?? drawResult(settings);
+  const forced = Boolean(round.forcedResult);
+  const result = round.result ?? round.forcedResult ?? drawResult(settings);
   const predictions = await collections.predictions.find({ roundId: round._id });
   const multiplier = settings.multipliers[result];
 
@@ -235,6 +245,7 @@ async function settleRoundInternal(
     pool,
     payout,
     winnerUserIds,
+    forced,
   };
 }
 
@@ -277,7 +288,7 @@ export async function settleDueRounds(): Promise<{
   }
   if (output.active && output.active._id !== lastBroadcastRoundId) {
     lastBroadcastRoundId = output.active._id;
-    emitGame("round:new", output.active);
+    emitGame("round:new", publicRound(output.active));
   }
 
   return output;
@@ -342,7 +353,7 @@ export async function createNextRoundNow(adminId: string): Promise<GameRound> {
     return created;
   });
   lastBroadcastRoundId = round._id;
-  emitGame("round:new", round);
+  emitGame("round:new", publicRound(round));
   emitAdmin("log", { adminId, action: "create_round", roundId: round._id });
   return round;
 }

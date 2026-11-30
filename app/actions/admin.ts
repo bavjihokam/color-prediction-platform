@@ -1,25 +1,22 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { AppError, errorFromUnknown } from "@/lib/errors";
 import {
+  setForcedResult,
   toggleUserStatus,
   updateGameSettings,
   writeAdminLog,
 } from "@/lib/services/admin-service";
+import type { Color } from "@/lib/db/types";
 import { adjustUserCoins } from "@/lib/services/wallet-service";
 import { settingsSchema } from "@/lib/validation";
 import type { ActionState } from "./auth";
 
-function assertAdmin(user: { role: string }) {
-  if (user.role !== "admin") throw new AppError("Unauthorized", "FORBIDDEN", 403);
-}
-
 export async function adjustCoinsAction(formData: FormData): Promise<ActionState> {
   try {
-    const admin = await requireUser();
-    assertAdmin(admin);
+    const admin = await requireAdmin();
     const userId = String(formData.get("userId") ?? "");
     const amount = Number(formData.get("amount"));
     const description = String(formData.get("description") ?? "");
@@ -44,8 +41,7 @@ export async function adjustCoinsAction(formData: FormData): Promise<ActionState
 
 export async function toggleUserStatusAction(userId: string): Promise<ActionState> {
   try {
-    const admin = await requireUser();
-    assertAdmin(admin);
+    const admin = await requireAdmin();
     const result = await toggleUserStatus(userId, admin._id, admin.email);
     revalidatePath("/admin/users");
     revalidatePath("/admin");
@@ -55,9 +51,32 @@ export async function toggleUserStatusAction(userId: string): Promise<ActionStat
   }
 }
 
+export async function adminSetResultAction(
+  roundId: string,
+  color: Color | null,
+): Promise<ActionState> {
+  try {
+    const admin = await requireAdmin();
+    if (color !== null && !["red", "green", "violet"].includes(color)) {
+      throw new AppError("Invalid colour", "INVALID_INPUT");
+    }
+    const round = await setForcedResult(roundId, color, admin._id, admin.email);
+    revalidatePath("/admin");
+    revalidatePath("/admin/rounds");
+    return {
+      ok: true,
+      message:
+        color === null
+          ? `Round #${round.roundNo} restored to random draw`
+          : `Round #${round.roundNo} winning colour set to ${color.toUpperCase()}`,
+    };
+  } catch (error) {
+    return { ok: false, message: errorFromUnknown(error).message };
+  }
+}
+
 export async function updateSettingsAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const admin = await requireUser();
-  assertAdmin(admin);
+  const admin = await requireAdmin();
   const parsed = settingsSchema.safeParse({
     roundDurationSec: formData.get("roundDurationSec"),
     minBet: formData.get("minBet"),

@@ -1,14 +1,19 @@
-import { listAllRounds } from "@/lib/services/admin-service";
+import { getRoundBets, listAllRounds } from "@/lib/services/admin-service";
+import { getSettings } from "@/lib/db";
 import { RoundTable } from "@/components/Tables";
 import { CreateRoundButton, ForceSettleButton } from "@/components/RoundActions";
+import { AdminResultControl } from "@/components/AdminResultControl";
 import { Card, SectionHeader } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Round management" };
 
 export default async function AdminRoundsPage() {
-  const rounds = await listAllRounds(150);
+  const [rounds, settings] = await Promise.all([listAllRounds(150), getSettings()]);
   const open = rounds.filter((round) => round.status !== "settled");
+  const liveBets = await Promise.all(
+    open.map(async (round) => ({ round, ...(await getRoundBets(round._id)) })),
+  );
 
   return (
     <div className="space-y-6">
@@ -21,23 +26,36 @@ export default async function AdminRoundsPage() {
         <CreateRoundButton />
       </header>
 
-      {open.length > 0 && (
-        <Card className="border-brand-gold/20 bg-brand-gold/[0.05]">
-          <SectionHeader title="Open rounds" subtitle="Manually settle if the scheduler is delayed" />
-          <div className="space-y-2">
-            {open.map((round) => (
-              <div key={round._id} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-ink-950/40 px-3 py-2.5">
+      {liveBets.length > 0 && (
+        <div className="space-y-4">
+          {liveBets.map(({ round, predictions, summary }) => (
+            <Card key={round._id} className="border-brand-gold/20 bg-brand-gold/[0.04]">
+              <div className="mb-3 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold text-white">Round #{round.roundNo}</p>
+                  <p className="text-sm font-bold text-white">
+                    {round.status === "betting" ? "Betting open" : "Settling"} · Round #{round.roundNo}
+                  </p>
                   <p className="text-[11px] text-white/35">
-                    {round.status} · {round.predictionCount} predictions · {round.totalPool} coins pooled
+                    Ends {new Date(round.endTime).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
                   </p>
                 </div>
                 <ForceSettleButton roundId={round._id} />
               </div>
-            ))}
-          </div>
-        </Card>
+              {round.status === "betting" && round.endTime > Date.now() ? (
+                <AdminResultControl
+                  round={round}
+                  predictions={predictions}
+                  summary={summary}
+                  multipliers={settings.multipliers}
+                />
+              ) : (
+                <p className="rounded-xl border border-white/[0.06] bg-ink-950/40 p-4 text-xs text-white/45">
+                  This round is past its end time and is awaiting settlement. Force-settle above to publish the result.
+                </p>
+              )}
+            </Card>
+          ))}
+        </div>
       )}
 
       <Card>

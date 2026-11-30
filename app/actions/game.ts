@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getCurrentUser, requireUser } from "@/lib/auth";
+import { getCurrentUser, requireAdmin, requireUser } from "@/lib/auth";
 import { errorFromUnknown } from "@/lib/errors";
 import {
   createNextRoundNow,
@@ -66,8 +66,7 @@ export async function claimBonusRefreshAction(): Promise<void> {
 }
 
 export async function adminForceSettleAction(roundId: string): Promise<{ ok: boolean; message: string }> {
-  const user = await requireUser();
-  if (user.role !== "admin") return { ok: false, message: "Unauthorized" };
+  const user = await requireAdmin();
   try {
     const result = await forceSettleRound(roundId, user._id);
     await writeAdminLog(user._id, user.email, "force_settle_round", `Round #${result.roundNo} → ${result.result}`, "gameRound", roundId);
@@ -84,8 +83,7 @@ export async function adminForceSettleAction(roundId: string): Promise<{ ok: boo
 }
 
 export async function adminCreateRoundAction(): Promise<{ ok: boolean; message: string }> {
-  const user = await requireUser();
-  if (user.role !== "admin") return { ok: false, message: "Unauthorized" };
+  const user = await requireAdmin();
   try {
     const round = await createNextRoundNow(user._id);
     await writeAdminLog(user._id, user.email, "create_round", `Round #${round.roundNo} created manually`, "gameRound", round._id);

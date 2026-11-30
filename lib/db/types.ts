@@ -50,6 +50,10 @@ export interface GameRound extends BaseDoc {
   predictionCount: number;
   winnerCount: number;
   settledAt?: number;
+  /** Admin override of the draw, applied at settlement. Never sent to players early. */
+  forcedResult?: Color | null;
+  forcedBy?: string;
+  forcedAt?: number;
 }
 
 export interface Prediction extends BaseDoc {
@@ -100,6 +104,12 @@ export interface Settings extends BaseDoc {
   maintenanceMode: boolean;
   updatedAt: number;
   updatedBy?: string;
+}
+
+export interface RoundBetSummary {
+  red: { count: number; amount: number };
+  green: { count: number; amount: number };
+  violet: { count: number; amount: number };
 }
 
 export interface DatabaseCollections {

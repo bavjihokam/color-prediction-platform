@@ -10,6 +10,7 @@ const actionLabels: Record<string, string> = {
   suspend_user: "Suspended a player",
   activate_user: "Activated a player",
   force_settle_round: "Force-settled a round",
+  force_result: "Set winning colour before result",
   create_round: "Created a round manually",
 };
 

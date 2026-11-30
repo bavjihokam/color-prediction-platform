@@ -4,8 +4,10 @@ import { AppError } from "@/lib/errors";
 import { emitAdmin, emitGame } from "@/lib/realtime";
 import type {
   AdminLog,
+  Color,
   GameRound,
   Prediction,
+  RoundBetSummary,
   Settings,
   User,
 } from "@/lib/db/types";
@@ -174,4 +176,75 @@ export async function listAllPredictions(limit = 100): Promise<Prediction[]> {
 export async function getAdminLogs(limit = 100): Promise<AdminLog[]> {
   const db = await getDb();
   return db.collections.adminLogs.find({}, { sort: { createdAt: -1 }, limit: Math.min(limit, 300) });
+}
+
+/** Live bets for an open round, visible only in the admin panel. */
+export async function getRoundBets(roundId: string): Promise<{
+  predictions: Prediction[];
+  summary: RoundBetSummary;
+  total: number;
+}> {
+  const db = await getDb();
+  const predictions = await db.collections.predictions.find(
+    { roundId },
+    { sort: { createdAt: 1 }, limit: 500 },
+  );
+  const summary: RoundBetSummary = {
+    red: { count: 0, amount: 0 },
+    green: { count: 0, amount: 0 },
+    violet: { count: 0, amount: 0 },
+  };
+  for (const prediction of predictions) {
+    summary[prediction.color].count += 1;
+    summary[prediction.color].amount += prediction.amount;
+  }
+  return {
+    predictions,
+    summary,
+    total: predictions.reduce((sum, prediction) => sum + prediction.amount, 0),
+  };
+}
+
+/**
+ * Admin override for the winning colour of a round that has not settled yet.
+ * The override is stored on the round and consumed at settlement time; players
+ * never see it before the result is broadcast.
+ */
+export async function setForcedResult(
+  roundId: string,
+  color: Color | null,
+  adminId: string,
+  adminEmail: string,
+): Promise<GameRound> {
+  const db = await getDb();
+  const now = Date.now();
+
+  const round = await db.exclusive(async (collections) => {
+    const current = await collections.gameRounds.findOne({ _id: roundId });
+    if (!current) throw new AppError("Round not found", "NOT_FOUND", 404);
+    if (current.status !== "betting" || current.endTime <= now) {
+      throw new AppError("This round is already closed — result cannot be changed", "ROUND_CLOSED", 409);
+    }
+    await collections.gameRounds.updateOne(
+      { _id: roundId, status: "betting" },
+      { $set: { forcedResult: color, forcedBy: adminId, forcedAt: now } },
+    );
+    return {
+      ...current,
+      forcedResult: color,
+      forcedBy: adminId,
+      forcedAt: now,
+    };
+  });
+
+  await writeAdminLog(
+    adminId,
+    adminEmail,
+    "force_result",
+    `Round #${round.roundNo} winning colour set to ${color ? color.toUpperCase() : "RANDOM"} before settlement`,
+    "gameRound",
+    roundId,
+  );
+  emitAdmin("result:override", { roundId, roundNo: round.roundNo, color });
+  return round;
 }

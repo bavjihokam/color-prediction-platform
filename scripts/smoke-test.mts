@@ -42,6 +42,7 @@ const {
   toggleUserStatus,
   updateGameSettings,
   getAdminLogs,
+  setForcedResult,
 } = await import("../lib/services/admin-service.ts");
 
 let passed = 0;
@@ -220,6 +221,23 @@ ok("leaderboard");
 const dashboard = await getDashboardData(registration.user._id);
 assert.ok(dashboard.activeRound && dashboard.recentRounds.length >= 1);
 ok("dashboard aggregate data");
+
+// 7b. Admin forced winning colour (before settlement)
+const forceRound = await getActiveRound();
+assert.ok(forceRound);
+await setForcedResult(forceRound._id, "green", adminLogin.user._id, adminLogin.user.email);
+const forcedSettlement = await forceSettleRound(forceRound._id, adminLogin.user._id);
+assert.equal(forcedSettlement.result, "green");
+assert.equal(forcedSettlement.forced, true);
+ok("admin winning-colour override applied at settlement");
+
+const logsAfterForce = await getAdminLogs();
+assert.ok(logsAfterForce.some((entry) => entry.action === "force_result"));
+ok("forced result written to admin audit log");
+
+const publicRecent = await getRecentRounds(3);
+assert.ok(publicRecent.length > 0 && !("forcedResult" in publicRecent[0]));
+ok("override field stripped from player-facing round data");
 
 // 8. Secure RNG distribution sanity
 const counts: Record<string, number> = { red: 0, green: 0, violet: 0 };
