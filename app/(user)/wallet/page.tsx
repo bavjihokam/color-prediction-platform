@@ -1,4 +1,5 @@
-import { Coins, Gift, TrendingDown, TrendingUp } from "lucide-react";
+import Link from "next/link";
+import { Coins, Gift, QrCode, TrendingDown, TrendingUp } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getWalletSummary } from "@/lib/services/wallet-service";
 import { getSettings } from "@/lib/db";
@@ -29,6 +30,9 @@ export default async function WalletPage() {
           {formatCoins(wallet.coins)} <span className="text-sm font-medium text-white/35">coins</span>
         </p>
         <p className="mt-3 text-xs text-white/35">Earned through gameplay and daily rewards — not redeemable for money.</p>
+        <Link href="/buy-coins" className="btn-ghost mt-4 border-brand-gold/25 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/15">
+          <QrCode size={15} /> Buy coins with demo QR
+        </Link>
       </Card>
 
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-4">

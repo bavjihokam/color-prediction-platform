@@ -13,6 +13,7 @@ import {
   LogOut,
   ScrollText,
   ShieldCheck,
+  ShoppingBag,
   Users,
 } from "lucide-react";
 import { Logo } from "@/components/ui";
@@ -24,6 +25,7 @@ const nav = [
   { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/rounds", label: "Rounds", icon: Gamepad2 },
   { href: "/admin/transactions", label: "Transactions", icon: Coins },
+  { href: "/admin/orders", label: "Demo orders", icon: ShoppingBag },
   { href: "/admin/config", label: "Configuration", icon: Cog },
   { href: "/admin/logs", label: "Activity logs", icon: ScrollText },
 ];

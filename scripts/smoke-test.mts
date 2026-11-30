@@ -277,6 +277,30 @@ assert.ok(counts.red > 4000 && counts.red < 6000, `red distribution: ${counts.re
 assert.ok(counts.violet > 500 && counts.violet < 1500, `violet distribution: ${counts.violet}`);
 ok("cryptographic RNG respects configured weights");
 
+// 9. Demo QR coin top-up (no real money)
+const {
+  createDemoOrder,
+  confirmDemoOrder,
+  listUserOrders,
+} = await import("../lib/services/coin-order-service.ts");
+const demoOrder = await createDemoOrder(registration.user._id, "starter");
+assert.ok(demoOrder.qrDataUrl.startsWith("data:image/png;base64,"));
+assert.ok(!demoOrder.payload.includes("upi://") && !demoOrder.payload.includes("https://"));
+ok("demo QR created with non-payment reference");
+
+const beforeUser = await (await getDb()).collections.users.findOne({ _id: registration.user._id });
+const confirmed = await confirmDemoOrder(registration.user._id, demoOrder.order._id);
+assert.equal(confirmed.coins, 250);
+assert.equal(confirmed.balance, (beforeUser?.coins ?? 0) + 250);
+ok("demo QR confirmation credits virtual coins");
+
+await fails("demo order cannot be confirmed twice", () =>
+  confirmDemoOrder(registration.user._id, demoOrder.order._id),
+);
+const orders = await listUserOrders(registration.user._id);
+assert.equal(orders[0].status, "paid");
+ok("demo order history recorded");
+
 const db = await getDb();
 await db.close();
 

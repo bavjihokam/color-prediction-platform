@@ -33,8 +33,13 @@ A complete, production-shaped colour prediction gaming application built with **
 - Server-side validation of user, balance, round state, bet limits and **duplicate predictions**
 - Real-time `round:new`, `round:result`, `round:updated` and wallet events over Socket.IO
 
+### Demo QR coin top-up
+- Player page `/buy-coins`: choose a virtual coin pack, generate a **demo QR** and confirm to receive free coins.
+- The QR encodes only a local demo reference (`COLORPLAY-DEMO|ORDER:…|NO-REAL-MONEY`) — **no UPI ID, bank account, card or payment gateway**.
+- Orders are stored in `coinOrders`, visible to admins at `/admin/orders`. Confirming twice is prevented, and every credit is written to the transaction ledger.
+
 ### Database
-Collections: `users`, `gameRounds`, `predictions`, `transactions`, `adminLogs`, `settings`.
+Collections: `users`, `gameRounds`, `predictions`, `transactions`, `adminLogs`, `coinOrders`, `settings`.
 Two interchangeable backends behind one repository interface:
 
 | Mode | When | Storage |

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { Coins, Gamepad2, History, House, LogOut, Trophy, UserRound, Wifi, WifiOff } from "lucide-react";
+import { Coins, Gamepad2, History, House, LogOut, QrCode, Trophy, UserRound, Wifi, WifiOff } from "lucide-react";
 import { Logo, formatCoins } from "@/components/ui";
 import { useSocket } from "@/components/SocketProvider";
 import { logoutAction } from "@/app/actions/auth";
@@ -34,6 +34,13 @@ export function UserShell({
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Logo />
           <div className="flex items-center gap-2">
+            <Link
+              href="/buy-coins"
+              className="grid h-9 w-9 place-items-center rounded-xl border border-brand-gold/25 bg-brand-gold/10 text-brand-gold transition hover:bg-brand-gold/20"
+              title="Buy coins (demo)"
+            >
+              <QrCode size={16} />
+            </Link>
             <Link
               href="/leaderboard"
               className="hidden h-9 w-9 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/55 transition hover:text-white sm:grid"

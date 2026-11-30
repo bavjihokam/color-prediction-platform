@@ -15,6 +15,7 @@ export type TransactionType =
   | "prediction_debit"
   | "prediction_win"
   | "admin_adjustment"
+  | "demo_purchase"
   | "refund";
 
 export interface BaseDoc {
@@ -106,6 +107,20 @@ export interface Settings extends BaseDoc {
   updatedBy?: string;
 }
 
+export type CoinOrderStatus = "pending" | "paid" | "rejected";
+
+export interface CoinOrder extends BaseDoc {
+  userId: string;
+  userEmail: string;
+  userName: string;
+  packId: string;
+  coins: number;
+  demoPrice: number;
+  status: CoinOrderStatus;
+  qrToken: string;
+  paidAt?: number;
+}
+
 export interface RoundBetSummary {
   red: { count: number; amount: number };
   green: { count: number; amount: number };
@@ -118,6 +133,7 @@ export interface DatabaseCollections {
   predictions: Collection<Prediction>;
   transactions: Collection<Transaction>;
   adminLogs: Collection<AdminLog>;
+  coinOrders: Collection<CoinOrder>;
   settings: Collection<Settings>;
 }
 

@@ -27,6 +27,7 @@ const COLLECTION_NAMES: (keyof DatabaseCollections)[] = [
   "predictions",
   "transactions",
   "adminLogs",
+  "coinOrders",
   "settings",
 ];
 
@@ -278,6 +279,7 @@ export function createLocalDatabase(filePath: string) {
     predictions: rawCollection<any>("predictions"),
     transactions: rawCollection<any>("transactions"),
     adminLogs: rawCollection<any>("adminLogs"),
+    coinOrders: rawCollection<any>("coinOrders"),
     settings: rawCollection<any>("settings"),
   } as DatabaseCollections;
 
@@ -287,6 +289,7 @@ export function createLocalDatabase(filePath: string) {
     predictions: wrap(raw.predictions),
     transactions: wrap(raw.transactions),
     adminLogs: wrap(raw.adminLogs),
+    coinOrders: wrap(raw.coinOrders),
     settings: wrap(raw.settings),
   };
 
