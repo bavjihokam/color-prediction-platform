@@ -42,7 +42,7 @@ export default async function DashboardPage() {
         <StatCard label="Wagered" value={formatCoins(user.totalWagered)} icon={<Activity size={17} />} tone="cyan" hint="All-time coins" />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+      <div className="mobile-stack grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <div className="animate-in delay-2">
           <GameBoard
             round={activeRound}
@@ -72,7 +72,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_1.4fr]">
+      <div className="mobile-stack grid gap-5 lg:grid-cols-[1fr_1.4fr]">
         <Card>
           <SectionHeader title="Your activity" subtitle="Last 7 days, virtual coins" />
           <WalletChart series={wallet.series} />

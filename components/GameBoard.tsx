@@ -81,7 +81,7 @@ export function GameBoard({
   const disabled = !open || pending || !color || Boolean(myPrediction) || amount < minBet || amount > maxBet || amount > coins;
 
   return (
-    <div className="panel relative overflow-hidden p-5 sm:p-6">
+    <div className="panel game-board relative overflow-hidden p-5 sm:p-6">
       <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand-violet/10 blur-3xl" />
       <div className="relative flex flex-wrap items-center justify-between gap-3">
         <div>

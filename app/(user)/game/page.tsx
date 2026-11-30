@@ -33,7 +33,7 @@ export default async function GamePage() {
         <h1 className="mt-1 text-2xl font-black tracking-tight text-white sm:text-3xl">Colour prediction</h1>
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+      <div className="mobile-stack grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <GameBoard
           round={activeRound}
           coins={user.coins}
