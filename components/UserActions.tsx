@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { Ban, CheckCircle2, Coins, Loader2 } from "lucide-react";
+import { Ban, CheckCircle2, Coins, Loader2, X } from "lucide-react";
 import { adjustCoinsAction, toggleUserStatusAction } from "@/app/actions/admin";
 
 export function ToggleUserButton({ userId, isActive }: { userId: string; isActive: boolean }) {
@@ -38,6 +39,11 @@ export function AdjustCoinsForm({ userId, email }: { userId: string; email: stri
   const [message, setMessage] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
 
+  function openModal() {
+    setMessage(null);
+    setOpen(true);
+  }
+
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -54,26 +60,87 @@ export function AdjustCoinsForm({ userId, email }: { userId: string; email: stri
   }
 
   return (
-    <div>
+    <>
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={openModal}
         className="grid h-8 w-8 place-items-center rounded-lg border border-brand-gold/25 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold/20"
         title="Adjust coins"
       >
         <Coins size={14} />
       </button>
-      {open && (
-        <form onSubmit={submit} className="absolute right-0 top-10 z-20 w-64 space-y-2 rounded-xl border border-white/10 bg-ink-850 p-3 shadow-panel">
-          <p className="truncate text-[11px] text-white/40">{email}</p>
-          <input name="amount" type="number" required placeholder="Amount (+ or -)" className="input py-2 text-xs" />
-          <input name="description" placeholder="Reason (optional)" className="input py-2 text-xs" />
-          <button type="submit" disabled={pending} className="btn-primary w-full py-2 text-xs">
-            {pending ? <Loader2 size={13} className="animate-spin" /> : "Apply"}
-          </button>
-          {message && <p className="text-[10px] text-white/50">{message}</p>}
-        </form>
-      )}
-    </div>
+      {open &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4"
+            onClick={() => setOpen(false)}
+          >
+            <form
+              onSubmit={submit}
+              onClick={(event) => event.stopPropagation()}
+              className="panel w-full max-w-sm space-y-4 p-5"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-bold text-white">Adjust coins</h3>
+                  <p className="mt-0.5 truncate text-[11px] text-white/40">{email}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 text-white/50 hover:text-white"
+                  aria-label="Close"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              <div>
+                <label htmlFor={`amount-${userId}`} className="label">
+                  Amount (+ credit / − debit)
+                </label>
+                <input
+                  id={`amount-${userId}`}
+                  name="amount"
+                  type="number"
+                  required
+                  step="1"
+                  placeholder="e.g. 500 or -200"
+                  className="input"
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <label htmlFor={`reason-${userId}`} className="label">
+                  Reason (optional)
+                </label>
+                <input
+                  id={`reason-${userId}`}
+                  name="description"
+                  placeholder="e.g. Bonus credit"
+                  className="input"
+                />
+              </div>
+
+              {message && (
+                <p className={message.startsWith("Balance") ? "text-xs text-brand-green" : "text-xs text-brand-red"}>
+                  {message}
+                </p>
+              )}
+
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setOpen(false)} className="btn-ghost flex-1">
+                  Cancel
+                </button>
+                <button type="submit" disabled={pending} className="btn-primary flex-1">
+                  {pending ? <Loader2 size={14} className="animate-spin" /> : "Apply"}
+                </button>
+              </div>
+            </form>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
