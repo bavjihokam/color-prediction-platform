@@ -81,6 +81,11 @@ export async function createMongoDatabase(uri: string, dbName: string) {
     transactions: adapt<any>(db.collection("transactions")),
     adminLogs: adapt<any>(db.collection("adminLogs")),
     coinOrders: adapt<any>(db.collection("coinOrders")),
+    coinRequests: adapt<any>(db.collection("coinRequests")),
+    paymentWallets: adapt<any>(db.collection("paymentWallets")),
+    paymentOrders: adapt<any>(db.collection("paymentOrders")),
+    paymentTransactions: adapt<any>(db.collection("paymentTransactions")),
+    subscriptions: adapt<any>(db.collection("subscriptions")),
     settings: adapt<any>(db.collection("settings")),
   };
 
@@ -92,6 +97,9 @@ export async function createMongoDatabase(uri: string, dbName: string) {
   await collections.transactions.createIndex({ userId: 1, createdAt: -1 });
   await collections.adminLogs.createIndex({ createdAt: -1 });
   await collections.coinOrders.createIndex({ userId: 1, createdAt: -1 });
+  await collections.paymentOrders.createIndex({ gatewayOrderId: 1 }, { unique: true });
+  await collections.paymentOrders.createIndex({ userId: 1, createdAt: -1 });
+  await collections.paymentTransactions.createIndex({ orderId: 1 });
 
   return {
     backend: "mongodb" as const,

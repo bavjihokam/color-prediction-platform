@@ -15,6 +15,8 @@ import {
   ShieldCheck,
   ShoppingBag,
   Users,
+  CreditCard,
+  RefreshCcw,
 } from "lucide-react";
 import { Logo } from "@/components/ui";
 import { logoutAction } from "@/app/actions/auth";
@@ -26,6 +28,9 @@ const nav = [
   { href: "/admin/rounds", label: "Rounds", icon: Gamepad2 },
   { href: "/admin/transactions", label: "Transactions", icon: Coins },
   { href: "/admin/orders", label: "Demo orders", icon: ShoppingBag },
+  { href: "/admin/payments", label: "Payments", icon: CreditCard },
+  { href: "/admin/subscriptions", label: "Subscriptions", icon: RefreshCcw },
+  { href: "/admin/coin-requests", label: "Coin requests", icon: Coins },
   { href: "/admin/config", label: "Configuration", icon: Cog },
   { href: "/admin/logs", label: "Activity logs", icon: ScrollText },
 ];

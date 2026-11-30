@@ -46,6 +46,18 @@ const {
   createUserByAdmin,
   changeUserRole,
 } = await import("../lib/services/admin-service.ts");
+const {
+  createPaymentOrder,
+  verifyAndProcessSandboxPayment,
+  calculateSandboxSignature,
+  createCoinRequest,
+  resolveCoinRequest,
+  listUserPaymentOrders,
+  listUserSubscriptions,
+  listAllPaymentOrders,
+  listAllSubscriptions,
+  listUserCoinRequests,
+} = await import("../lib/services/payment-service.ts");
 
 let passed = 0;
 function ok(label: string) {
@@ -300,6 +312,106 @@ await fails("demo order cannot be confirmed twice", () =>
 const orders = await listUserOrders(registration.user._id);
 assert.equal(orders[0].status, "paid");
 ok("demo order history recorded");
+
+// 14. Payment Wallet (INR) — UPI sandbox orders, signature verification, separation
+const coinsBeforePayment = (await (await getDb()).collections.users.findOne({ _id: registration.user._id }))?.coins;
+
+const upiOrder = await createPaymentOrder(registration.user._id, "sub_std");
+assert.equal(upiOrder.order.amount, 50);
+assert.equal(upiOrder.order.status, "created");
+ok("create UPI sandbox payment order (₹50 subscription)");
+
+await fails("invalid HMAC signature rejects payment", () =>
+  verifyAndProcessSandboxPayment(upiOrder.order._id, "deadbeef".repeat(8), upiOrder.payload.timestamp, true),
+);
+const afterBadSig = await (await getDb()).collections.paymentOrders.findOne({ _id: upiOrder.order._id });
+assert.equal(afterBadSig?.status, "failed");
+ok("tampered webhook signature marked payment failed");
+
+const upiOrder2 = await createPaymentOrder(registration.user._id, "sub_std");
+const captured = await verifyAndProcessSandboxPayment(
+  upiOrder2.order._id,
+  upiOrder2.payload.signature,
+  upiOrder2.payload.timestamp,
+  true,
+);
+assert.equal(captured.ok, true);
+const pWallet = await (await getDb()).collections.paymentWallets.findOne({ userId: registration.user._id });
+assert.equal(pWallet?.totalPaidInr, 50);
+ok("valid HMAC signature captures payment into Payment Wallet (₹50)");
+
+const coinsAfterPayment = (await (await getDb()).collections.users.findOne({ _id: registration.user._id }))?.coins;
+assert.equal(coinsAfterPayment, coinsBeforePayment);
+ok("STRICT SEPARATION: UPI payment did NOT change Game Wallet coins");
+
+await fails("payment cannot be captured twice (duplicate webhook)", () =>
+  verifyAndProcessSandboxPayment(upiOrder2.order._id, upiOrder2.payload.signature, upiOrder2.payload.timestamp, true),
+);
+ok("duplicate payment webhook rejected");
+
+const userSubs = await listUserSubscriptions(registration.user._id);
+assert.equal(userSubs.length, 1);
+assert.equal(userSubs[0].status, "active");
+ok("successful subscription payment grants digital subscription entitlement");
+
+const declinedOrder = await createPaymentOrder(registration.user._id, "sub_micro");
+const declined = await verifyAndProcessSandboxPayment(
+  declinedOrder.order._id,
+  declinedOrder.payload.signature,
+  declinedOrder.payload.timestamp,
+  false,
+);
+assert.equal(declined.ok, false);
+const pWallet2 = await (await getDb()).collections.paymentWallets.findOne({ userId: registration.user._id });
+assert.equal(pWallet2?.totalPaidInr, 50);
+ok("gateway-declined payment never credits Payment Wallet");
+
+assert.ok(calculateSandboxSignature("order_x", 10, 123).length === 64);
+ok("sandbox HMAC-SHA256 signature is 64 hex chars");
+
+const allPayOrders = await listAllPaymentOrders();
+assert.ok(allPayOrders.length >= 3);
+const allSubs = await listAllSubscriptions();
+assert.equal(allSubs.length, 1);
+ok("admin payment + subscription lists populated");
+
+// 15. Virtual coin request with admin approval (Game Wallet only)
+const coinsBeforeRequest = (await (await getDb()).collections.users.findOne({ _id: registration.user._id }))?.coins ?? 0;
+const coinReq = await createCoinRequest(registration.user._id, 300, "Testing admin approval flow");
+assert.equal(coinReq.status, "pending");
+const coinsAfterRequest = (await (await getDb()).collections.users.findOne({ _id: registration.user._id }))?.coins;
+assert.equal(coinsAfterRequest, coinsBeforeRequest);
+ok("coin request submitted without immediately crediting coins");
+
+await fails("invalid coin request amount rejected", () =>
+  createCoinRequest(registration.user._id, 999999, "Too large"),
+);
+
+const resolved = await resolveCoinRequest(
+  coinReq._id,
+  "approved",
+  adminLogin.user._id,
+  adminLogin.user.email,
+  "Approved for testing",
+);
+assert.equal(resolved.action, "approved");
+const coinsAfterApproval = (await (await getDb()).collections.users.findOne({ _id: registration.user._id }))?.coins;
+assert.equal(coinsAfterApproval, coinsBeforeRequest + 300);
+ok("admin approval credits virtual coins to Game Wallet only");
+
+await fails("coin request cannot be resolved twice", () =>
+  resolveCoinRequest(coinReq._id, "approved", adminLogin.user._id, adminLogin.user.email),
+);
+ok("duplicate coin request resolution rejected");
+
+const reqList = await listUserCoinRequests(registration.user._id);
+assert.equal(reqList[0].status, "approved");
+ok("coin request history records admin resolution");
+
+const pWallet3 = await (await getDb()).collections.paymentWallets.findOne({ userId: registration.user._id });
+assert.equal(pWallet3?.totalPaidInr, 50);
+assert.equal((await (await getDb()).collections.users.findOne({ _id: registration.user._id }))?.coins, coinsBeforeRequest + 300);
+ok("FINAL SEPARATION CHECK: ₹ wallet and virtual coins remain independent");
 
 const db = await getDb();
 await db.close();

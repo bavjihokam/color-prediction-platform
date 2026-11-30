@@ -109,6 +109,10 @@ export interface Settings extends BaseDoc {
 
 export type CoinOrderStatus = "pending" | "paid" | "rejected";
 
+export type PaymentStatus = "created" | "paid" | "failed" | "refunded";
+export type PaymentGateway = "sandbox";
+export type CoinRequestStatus = "pending" | "approved" | "rejected";
+
 export interface CoinOrder extends BaseDoc {
   userId: string;
   userEmail: string;
@@ -127,6 +131,66 @@ export interface RoundBetSummary {
   violet: { count: number; amount: number };
 }
 
+export interface PaymentWallet extends BaseDoc {
+  userId: string;
+  /** Cumulative verified sandbox payments, never a withdrawable/stored-value balance. */
+  totalPaidInr: number;
+  currency: "INR";
+  updatedAt: number;
+}
+
+export interface PaymentOrder extends BaseDoc {
+  userId: string;
+  userEmail: string;
+  userName: string;
+  productId: string;
+  product: string;
+  amount: number;
+  currency: "INR";
+  gateway: PaymentGateway;
+  gatewayOrderId: string;
+  status: PaymentStatus;
+  signature?: string;
+  paidAt?: number;
+  webhookReceivedAt?: number;
+  failureReason?: string;
+}
+
+export interface PaymentTransaction extends BaseDoc {
+  userId: string;
+  userEmail?: string;
+  type: "order_created" | "payment_captured" | "payment_failed" | "refund";
+  amount: number;
+  currency: "INR";
+  orderId: string;
+  paymentId?: string;
+  status: PaymentStatus;
+  gateway: PaymentGateway;
+  description: string;
+  balanceAfter?: number;
+}
+
+export interface Subscription extends BaseDoc {
+  userId: string;
+  product: string;
+  status: "active" | "expired" | "cancelled";
+  startedAt: number;
+  expiresAt: number;
+  orderId: string;
+}
+
+export interface CoinRequest extends BaseDoc {
+  userId: string;
+  userEmail: string;
+  userName: string;
+  amount: number;
+  reason: string;
+  status: CoinRequestStatus;
+  resolvedAt?: number;
+  resolvedBy?: string;
+  adminNote?: string;
+}
+
 export interface DatabaseCollections {
   users: Collection<User>;
   gameRounds: Collection<GameRound>;
@@ -134,6 +198,11 @@ export interface DatabaseCollections {
   transactions: Collection<Transaction>;
   adminLogs: Collection<AdminLog>;
   coinOrders: Collection<CoinOrder>;
+  coinRequests: Collection<CoinRequest>;
+  paymentWallets: Collection<PaymentWallet>;
+  paymentOrders: Collection<PaymentOrder>;
+  paymentTransactions: Collection<PaymentTransaction>;
+  subscriptions: Collection<Subscription>;
   settings: Collection<Settings>;
 }
 

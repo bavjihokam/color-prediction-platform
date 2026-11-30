@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { listUserOrders } from "@/lib/services/coin-order-service";
 import { CoinStore } from "@/components/CoinStore";
+import { CoinRequestModal } from "@/components/CoinRequestModal";
 import { Card, SectionHeader, EmptyState } from "@/components/ui";
 import clsx from "clsx";
 
@@ -33,48 +34,52 @@ export default async function BuyCoinsPage() {
           />
         </Card>
 
-        <Card>
-          <SectionHeader title="Your demo orders" subtitle="QR top-up history" />
-          {orders.length === 0 ? (
-            <EmptyState title="No demo orders yet" hint="Generate a QR above to get free virtual coins." />
-          ) : (
-            <div className="table-wrap">
-              <table className="w-full">
-                <thead className="border-b border-white/[0.06] bg-white/[0.02]">
-                  <tr>
-                    <th className="th">Pack</th>
-                    <th className="th">Coins</th>
-                    <th className="th">Status</th>
-                    <th className="th hidden sm:table-cell">Date</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.04]">
-                  {orders.slice(0, 20).map((order) => (
-                    <tr key={order._id} className="tr-hover">
-                      <td className="td capitalize">{order.packId}</td>
-                      <td className="td font-mono text-brand-gold">+{formatCoins(order.coins)}</td>
-                      <td className="td">
-                        <span
-                          className={clsx(
-                            "chip border capitalize",
-                            order.status === "paid"
-                              ? "border-brand-green/30 bg-brand-green/10 text-brand-green"
-                              : order.status === "pending"
-                                ? "border-brand-gold/30 bg-brand-gold/10 text-brand-gold"
-                                : "border-brand-red/30 bg-brand-red/10 text-brand-red",
-                          )}
-                        >
-                          {order.status}
-                        </span>
-                      </td>
-                      <td className="td hidden text-white/40 sm:table-cell">{formatDate(order.createdAt)}</td>
+        <div className="space-y-5">
+          <Card>
+            <SectionHeader title="Your demo orders" subtitle="QR top-up history" />
+            {orders.length === 0 ? (
+              <EmptyState title="No demo orders yet" hint="Generate a QR above to get free virtual coins." />
+            ) : (
+              <div className="table-wrap">
+                <table className="w-full">
+                  <thead className="border-b border-white/[0.06] bg-white/[0.02]">
+                    <tr>
+                      <th className="th">Pack</th>
+                      <th className="th">Coins</th>
+                      <th className="th">Status</th>
+                      <th className="th hidden sm:table-cell">Date</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.04]">
+                    {orders.slice(0, 20).map((order) => (
+                      <tr key={order._id} className="tr-hover">
+                        <td className="td capitalize">{order.packId}</td>
+                        <td className="td font-mono text-brand-gold">+{formatCoins(order.coins)}</td>
+                        <td className="td">
+                          <span
+                            className={clsx(
+                              "chip border capitalize",
+                              order.status === "paid"
+                                ? "border-brand-green/30 bg-brand-green/10 text-brand-green"
+                                : order.status === "pending"
+                                  ? "border-brand-gold/30 bg-brand-gold/10 text-brand-gold"
+                                  : "border-brand-red/30 bg-brand-red/10 text-brand-red",
+                            )}
+                          >
+                            {order.status}
+                          </span>
+                        </td>
+                        <td className="td hidden text-white/40 sm:table-cell">{formatDate(order.createdAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+
+          <CoinRequestModal />
+        </div>
       </div>
 
       <p className="text-center text-[11px] leading-relaxed text-white/25">

@@ -14,6 +14,7 @@ const navItems = [
   { href: "/history", label: "History", icon: History },
   { href: "/wallet", label: "Wallet", icon: Coins },
   { href: "/profile", label: "Profile", icon: UserRound },
+  { href: "/payment-products", label: "Buy coins (demo)", icon: QrCode },
 ];
 
 export function UserShell({

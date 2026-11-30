@@ -28,6 +28,11 @@ const COLLECTION_NAMES: (keyof DatabaseCollections)[] = [
   "transactions",
   "adminLogs",
   "coinOrders",
+  "coinRequests",
+  "paymentWallets",
+  "paymentOrders",
+  "paymentTransactions",
+  "subscriptions",
   "settings",
 ];
 
@@ -280,6 +285,11 @@ export function createLocalDatabase(filePath: string) {
     transactions: rawCollection<any>("transactions"),
     adminLogs: rawCollection<any>("adminLogs"),
     coinOrders: rawCollection<any>("coinOrders"),
+    coinRequests: rawCollection<any>("coinRequests"),
+    paymentWallets: rawCollection<any>("paymentWallets"),
+    paymentOrders: rawCollection<any>("paymentOrders"),
+    paymentTransactions: rawCollection<any>("paymentTransactions"),
+    subscriptions: rawCollection<any>("subscriptions"),
     settings: rawCollection<any>("settings"),
   } as DatabaseCollections;
 
@@ -290,6 +300,11 @@ export function createLocalDatabase(filePath: string) {
     transactions: wrap(raw.transactions),
     adminLogs: wrap(raw.adminLogs),
     coinOrders: wrap(raw.coinOrders),
+    coinRequests: wrap(raw.coinRequests),
+    paymentWallets: wrap(raw.paymentWallets),
+    paymentOrders: wrap(raw.paymentOrders),
+    paymentTransactions: wrap(raw.paymentTransactions),
+    subscriptions: wrap(raw.subscriptions),
     settings: wrap(raw.settings),
   };
 
