@@ -25,7 +25,7 @@ export function Card({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={clsx("panel p-5", className)} {...props}>
+    <div className={clsx("panel p-4 sm:p-5", className)} {...props}>
       {children}
     </div>
   );
@@ -74,13 +74,13 @@ export function StatCard({
   return (
     <Card className="relative overflow-hidden">
       <div className={clsx("absolute inset-0 bg-gradient-to-br opacity-70", tones[tone])} />
-      <div className="relative flex items-start justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/45">{label}</p>
-          <p className="mt-2 text-2xl font-extrabold tracking-tight text-white">{value}</p>
-          {hint && <p className="mt-1 text-[11px] text-white/40">{hint}</p>}
+      <div className="relative flex min-w-0 items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-white/45 sm:text-[11px]">{label}</p>
+          <p className="mt-2 truncate text-xl font-extrabold tracking-tight text-white sm:text-2xl">{value}</p>
+          {hint && <p className="mt-1 truncate text-[10px] text-white/40 sm:text-[11px]">{hint}</p>}
         </div>
-        <span className={clsx("grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.06]", tones[tone].split(" ").pop())}>
+        <span className={clsx("grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/[0.06] sm:h-9 sm:w-9", tones[tone].split(" ").pop())}>
           {icon ?? <Activity size={17} />}
         </span>
       </div>

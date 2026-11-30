@@ -35,7 +35,7 @@ export default async function DashboardPage() {
         <p className="mt-1 text-sm text-white/40">Pick a colour and make your prediction count.</p>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 animate-in delay-1 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 animate-in delay-1 sm:gap-3 sm:grid-cols-4">
         <StatCard label="Coin balance" value={formatCoins(user.coins)} icon={<Coins size={17} />} tone="gold" hint="Virtual coins" />
         <StatCard label="Total won" value={formatCoins(user.totalWon)} icon={<Trophy size={17} />} tone="green" hint="All-time coins" />
         <StatCard label="Wins" value={user.wins} icon={<Target size={17} />} tone="violet" hint={`${winRate}% win rate`} />

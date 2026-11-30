@@ -103,7 +103,7 @@ export function AdminShell({
         </div>
       </aside>
 
-      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto w-full min-w-0 max-w-7xl px-3 py-6 sm:px-6 sm:py-8">
         <div className="mb-5 flex items-center gap-2 text-[11px] text-white/30 lg:hidden">
           <Activity size={13} /> Admin control panel
         </div>

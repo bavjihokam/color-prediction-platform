@@ -25,7 +25,7 @@ export default async function AdminDashboardPage() {
         </Link>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         <StatCard label="Registered players" value={formatCoins(analytics.totalUsers)} icon={<Users size={17} />} tone="violet" hint={`${analytics.activeUsers} active today`} />
         <StatCard label="Settled rounds" value={formatCoins(analytics.totalRounds)} icon={<Gamepad2 size={17} />} tone="cyan" />
         <StatCard label="Total pool" value={formatCoins(analytics.totalPool)} icon={<Coins size={17} />} tone="gold" hint="Virtual coins wagered" />

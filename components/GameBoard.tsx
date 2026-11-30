@@ -172,13 +172,13 @@ export function GameBoard({
         </div>
       ) : (
         <div className="relative mt-6">
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
             <label className="label mb-0" htmlFor="bet-amount">Bet amount (coins)</label>
-            <span className="text-[11px] text-white/35">Balance: <b className="font-mono text-white/60">{formatCoins(coins)}</b></span>
+            <span className="shrink-0 text-[11px] text-white/35">Balance: <b className="font-mono text-white/60">{formatCoins(coins)}</b></span>
           </div>
           <div className="flex items-center gap-2">
             <button type="button" className="btn-ghost h-11 w-11 px-0 text-lg" onClick={() => setAmount((a) => Math.max(minBet, a - 10))}>−</button>
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <Coins size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-gold" />
               <input
                 id="bet-amount"

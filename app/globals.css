@@ -10,6 +10,9 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
+  width: 100%;
+  max-width: 100vw;
 }
 
 body {
@@ -48,7 +51,7 @@ body {
     @apply border border-white/[0.07] bg-white/[0.035] backdrop-blur-xl;
   }
   .panel {
-    @apply glass min-w-0 rounded-2xl shadow-panel;
+    @apply glass box-border w-full min-w-0 max-w-full rounded-2xl shadow-panel;
   }
   .input {
     @apply w-full rounded-xl border border-white/10 bg-ink-950/70 px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/30 focus:border-brand-violet/60 focus:ring-2 focus:ring-brand-violet/20;
@@ -69,7 +72,7 @@ body {
     @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold;
   }
   .table-wrap {
-    @apply overflow-x-auto rounded-2xl border border-white/[0.07] bg-ink-900/60;
+    @apply w-full min-w-0 overflow-x-auto rounded-2xl border border-white/[0.07] bg-ink-900/60;
   }
   .th {
     @apply whitespace-nowrap px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-white/40;
@@ -118,6 +121,17 @@ body {
 /* Mobile performance: backdrop blur is very expensive in mobile WebViews.
    Use a solid translucent panel below 640px instead. */
 @media (max-width: 640px) {
+  html, body, main {
+    width: 100%;
+    max-width: 100vw;
+  }
+  /* Safety net: no flex/grid child may force a card wider than the screen. */
+  .panel,
+  .panel * ,
+  .table-wrap {
+    min-width: 0;
+    max-width: 100%;
+  }
   .glass {
     background-color: rgba(13, 17, 28, 0.94);
     backdrop-filter: none;

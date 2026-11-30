@@ -40,15 +40,15 @@ export default async function HistoryPage({
         <p className="mt-1 text-sm text-white/40">Every prediction you have ever placed.</p>
       </header>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {[
           { label: "Predictions", value: predictions.length, tone: "text-white" },
           { label: "Wins in view", value: wins, tone: "text-brand-green" },
           { label: "Net (view)", value: returned - staked, tone: returned - staked >= 0 ? "text-brand-green" : "text-brand-red" },
         ].map(({ label, value, tone }) => (
           <div key={label} className="panel p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40">{label}</p>
-            <p className={clsx("mt-1.5 font-mono text-xl font-bold", tone)}>{value}</p>
+            <p className="truncate text-[9px] font-semibold uppercase tracking-wider text-white/40 sm:text-[10px]">{label}</p>
+            <p className={clsx("mt-1.5 truncate font-mono text-base font-bold sm:text-xl", tone)}>{value}</p>
           </div>
         ))}
       </div>

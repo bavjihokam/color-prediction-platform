@@ -62,7 +62,7 @@ export function UserShell({
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      <main className="mx-auto min-w-0 max-w-5xl px-3 py-6 sm:px-6 sm:py-8">{children}</main>
 
       <div className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 px-3 pb-3 pb-safe lg:hidden">
         <nav className="pointer-events-auto mx-auto flex max-w-md items-center justify-around rounded-2xl border border-white/10 bg-ink-900/95 px-2 py-2 shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.9)] backdrop-blur-xl">

@@ -31,7 +31,7 @@ export default async function WalletPage() {
         <p className="mt-3 text-xs text-white/35">Earned through gameplay and daily rewards — not redeemable for money.</p>
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-4">
         <StatCard label="Total won" value={formatCoins(wallet.totalWon)} icon={<TrendingUp size={17} />} tone="green" />
         <StatCard label="Total wagered" value={formatCoins(wallet.totalWagered)} icon={<TrendingDown size={17} />} tone="red" />
         <StatCard label="Wins" value={wallet.wins} icon={<Coins size={17} />} tone="violet" />
