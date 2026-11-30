@@ -4,14 +4,16 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { AppError, errorFromUnknown } from "@/lib/errors";
 import {
+  changeUserRole,
+  createUserByAdmin,
   setForcedResult,
   toggleUserStatus,
   updateGameSettings,
   writeAdminLog,
 } from "@/lib/services/admin-service";
-import type { Color } from "@/lib/db/types";
+import type { Color, UserRole } from "@/lib/db/types";
 import { adjustUserCoins } from "@/lib/services/wallet-service";
-import { settingsSchema } from "@/lib/validation";
+import { adminCreateUserSchema, settingsSchema } from "@/lib/validation";
 import type { ActionState } from "./auth";
 
 export async function adjustCoinsAction(formData: FormData): Promise<ActionState> {
@@ -46,6 +48,46 @@ export async function toggleUserStatusAction(userId: string): Promise<ActionStat
     revalidatePath("/admin/users");
     revalidatePath("/admin");
     return { ok: true, message: result.isActive ? "User activated" : "User suspended" };
+  } catch (error) {
+    return { ok: false, message: errorFromUnknown(error).message };
+  }
+}
+
+export async function adminCreateUserAction(formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const parsed = adminCreateUserSchema.safeParse({
+    name: formData.get("name"),
+    email: formData.get("email"),
+    password: formData.get("password"),
+    phone: formData.get("phone") ?? "",
+    role: formData.get("role"),
+    coins: formData.get("coins"),
+  });
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid details" };
+  }
+  try {
+    const user = await createUserByAdmin(parsed.data, admin._id, admin.email);
+    revalidatePath("/admin/users");
+    revalidatePath("/admin/transactions");
+    revalidatePath("/admin");
+    return { ok: true, message: `${user.role === "admin" ? "Admin" : "Player"} account created: ${user.email}` };
+  } catch (error) {
+    return { ok: false, message: errorFromUnknown(error).message };
+  }
+}
+
+export async function adminChangeRoleAction(
+  userId: string,
+  role: UserRole,
+): Promise<ActionState> {
+  try {
+    const admin = await requireAdmin();
+    if (role !== "user" && role !== "admin") throw new AppError("Invalid role", "INVALID_INPUT");
+    const user = await changeUserRole(userId, role, admin._id, admin.email);
+    revalidatePath("/admin/users");
+    revalidatePath("/admin");
+    return { ok: true, message: `${user.email} is now ${role.toUpperCase()}` };
   } catch (error) {
     return { ok: false, message: errorFromUnknown(error).message };
   }

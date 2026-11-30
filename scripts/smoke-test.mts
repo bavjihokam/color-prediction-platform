@@ -43,6 +43,8 @@ const {
   updateGameSettings,
   getAdminLogs,
   setForcedResult,
+  createUserByAdmin,
+  changeUserRole,
 } = await import("../lib/services/admin-service.ts");
 
 let passed = 0;
@@ -221,6 +223,35 @@ ok("leaderboard");
 const dashboard = await getDashboardData(registration.user._id);
 assert.ok(dashboard.activeRound && dashboard.recentRounds.length >= 1);
 ok("dashboard aggregate data");
+
+// 7a. Admin user creation and role management
+const madeUser = await createUserByAdmin(
+  {
+    name: "Admin Created",
+    email: `adminmade-${stamp}@smoke.test`,
+    password: "MadePass123",
+    phone: "",
+    role: "user",
+    coins: 250,
+  },
+  adminLogin.user._id,
+  adminLogin.user.email,
+);
+assert.equal(madeUser.role, "user");
+assert.equal(madeUser.coins, 250);
+ok("admin creates user with initial coins");
+
+const promoted = await changeUserRole(madeUser._id, "admin", adminLogin.user._id, adminLogin.user.email);
+assert.equal(promoted.role, "admin");
+ok("admin can promote user to admin");
+
+const demoted = await changeUserRole(madeUser._id, "user", adminLogin.user._id, adminLogin.user.email);
+assert.equal(demoted.role, "user");
+ok("admin can demote another admin");
+
+await fails("admin cannot change own role", () =>
+  changeUserRole(adminLogin.user._id, "user", adminLogin.user._id, adminLogin.user.email),
+);
 
 // 7b. Admin forced winning colour (before settlement)
 const forceRound = await getActiveRound();

@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { Search, Users } from "lucide-react";
 import { listUsers } from "@/lib/services/admin-service";
+import { getSettings } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
 import { ToggleUserButton, AdjustCoinsForm } from "@/components/UserActions";
+import { AdminCreateUserModal, RoleSelect } from "@/components/AdminUserModals";
 import { Card, SectionHeader, EmptyState, formatCoins, formatDate } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -12,17 +15,25 @@ export default async function AdminUsersPage({
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
-  const params = await searchParams;
+  const [params, admin, settings] = await Promise.all([
+    searchParams,
+    requireAdmin(),
+    getSettings(),
+  ]);
   const query = params.q ?? "";
   const users = await listUsers(query);
-  const players = users.filter((user) => user.role === "user");
+  // Show every account, including admins, so roles can be managed here.
+  const players = users;
 
   return (
     <div className="space-y-6">
       <header>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-violet">User management</p>
-        <h1 className="mt-1 text-2xl font-black tracking-tight text-white sm:text-3xl">Players</h1>
+        <h1 className="mt-1 text-2xl font-black tracking-tight text-white sm:text-3xl">Users & roles</h1>
         <p className="mt-1 text-sm text-white/40">{players.length} accounts found</p>
+        <div className="mt-3">
+          <AdminCreateUserModal welcomeBonus={settings.welcomeBonus} />
+        </div>
       </header>
 
       <Card>
@@ -39,7 +50,7 @@ export default async function AdminUsersPage({
 
       <Card className="p-0">
         <div className="p-5 pb-0">
-          <SectionHeader title="All accounts" subtitle="Suspend players or adjust their virtual coins" />
+          <SectionHeader title="All accounts" subtitle="Manage roles, suspend users or adjust virtual coins" />
         </div>
         {players.length === 0 ? (
           <EmptyState title="No players found" hint="Try a different search term." />
@@ -53,6 +64,7 @@ export default async function AdminUsersPage({
                   <th className="th hidden sm:table-cell">Played</th>
                   <th className="th">Won</th>
                   <th className="th hidden sm:table-cell">Joined</th>
+                  <th className="th">Role</th>
                   <th className="th">Status</th>
                   <th className="th">Actions</th>
                 </tr>
@@ -73,6 +85,14 @@ export default async function AdminUsersPage({
                     <td className="td hidden font-mono sm:table-cell">{user.wins + user.losses}</td>
                     <td className="td font-mono text-brand-green">{formatCoins(user.totalWon)}</td>
                     <td className="td hidden text-white/40 sm:table-cell">{formatDate(user.createdAt, false)}</td>
+                    <td className="td">
+                      <RoleSelect
+                        userId={user._id}
+                        email={user.email}
+                        role={user.role}
+                        currentAdminId={admin._id}
+                      />
+                    </td>
                     <td className="td">
                       <span className={`chip border ${user.isActive ? "border-brand-green/30 bg-brand-green/10 text-brand-green" : "border-brand-red/30 bg-brand-red/10 text-brand-red"}`}>
                         {user.isActive ? "Active" : "Suspended"}

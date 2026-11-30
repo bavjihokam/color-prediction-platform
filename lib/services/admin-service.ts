@@ -1,6 +1,7 @@
 import { getDb, getSettings } from "@/lib/db";
-import { newId } from "@/lib/security";
+import { hashPassword, newId } from "@/lib/security";
 import { AppError } from "@/lib/errors";
+import { toPublicUser, type PublicUser } from "@/lib/db/types";
 import { emitAdmin, emitGame } from "@/lib/realtime";
 import type {
   AdminLog,
@@ -9,9 +10,11 @@ import type {
   Prediction,
   RoundBetSummary,
   Settings,
+  Transaction,
   User,
+  UserRole,
 } from "@/lib/db/types";
-import type { SettingsInput } from "@/lib/validation";
+import type { AdminCreateUserInput, SettingsInput } from "@/lib/validation";
 
 export async function writeAdminLog(
   adminId: string,
@@ -203,6 +206,103 @@ export async function getRoundBets(roundId: string): Promise<{
     summary,
     total: predictions.reduce((sum, prediction) => sum + prediction.amount, 0),
   };
+}
+
+/** Creates a player or admin account from the admin panel. */
+export async function createUserByAdmin(
+  input: AdminCreateUserInput,
+  adminId: string,
+  adminEmail: string,
+): Promise<PublicUser> {
+  const db = await getDb();
+  const email = input.email.trim().toLowerCase();
+
+  const user = await db.exclusive(async (collections) => {
+    if (await collections.users.findOne({ email })) {
+      throw new AppError("An account with this email already exists", "EMAIL_TAKEN", 409);
+    }
+    const now = Date.now();
+    const created: User = {
+      _id: newId(),
+      createdAt: now,
+      name: input.name.trim(),
+      email,
+      phone: input.phone ?? "",
+      passwordHash: await hashPassword(input.password),
+      role: input.role,
+      coins: input.coins,
+      totalWagered: 0,
+      totalWon: 0,
+      wins: 0,
+      losses: 0,
+      isActive: true,
+      lastLoginAt: undefined,
+      avatar: input.name.trim().slice(0, 1).toUpperCase(),
+      referralCode: newId().slice(0, 8).toUpperCase(),
+    };
+    await collections.users.insertOne(created);
+    if (input.coins > 0) {
+      await collections.transactions.insertOne({
+        _id: newId(),
+        createdAt: now,
+        userId: created._id,
+        userEmail: created.email,
+        type: "admin_adjustment",
+        amount: input.coins,
+        balanceAfter: input.coins,
+        description: "Initial coins granted by administrator",
+        adminId,
+      } as Transaction);
+    }
+    return created;
+  });
+
+  await writeAdminLog(
+    adminId,
+    adminEmail,
+    "create_user",
+    `Created ${user.role} account ${user.email} with ${user.coins} coins`,
+    "user",
+    user._id,
+  );
+  return toPublicUser(user);
+}
+
+/** Changes a user's role. Guards against self-lockout and the last admin. */
+export async function changeUserRole(
+  userId: string,
+  role: UserRole,
+  adminId: string,
+  adminEmail: string,
+): Promise<PublicUser> {
+  const db = await getDb();
+  const user = await db.exclusive(async (collections) => {
+    if (userId === adminId) {
+      throw new AppError("You cannot change your own role", "SELF_CHANGE", 403);
+    }
+    const target = await collections.users.findOne({ _id: userId });
+    if (!target) throw new AppError("User not found", "NOT_FOUND", 404);
+    if (target.role === role) return toPublicUser(target);
+
+    if (target.role === "admin" && role === "user") {
+      const admins = await collections.users.find({ role: "admin", isActive: true });
+      if (admins.length <= 1) {
+        throw new AppError("At least one active administrator is required", "LAST_ADMIN", 409);
+      }
+    }
+    await collections.users.updateOne({ _id: userId }, { $set: { role } });
+    return toPublicUser({ ...target, role });
+  });
+
+  await writeAdminLog(
+    adminId,
+    adminEmail,
+    "change_user_role",
+    `${user.email}: ${user.role} role assigned`,
+    "user",
+    userId,
+  );
+  return user;
 }
 
 /**

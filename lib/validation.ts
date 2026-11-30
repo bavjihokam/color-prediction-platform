@@ -58,6 +58,16 @@ export const settingsSchema = z.object({
   path: ["probabilities"],
 });
 
+export const adminCreateUserSchema = z.object({
+  name: nameSchema,
+  email: emailSchema,
+  password: passwordSchema,
+  phone: z.string().trim().max(20).optional().default(""),
+  role: z.enum(["user", "admin"]),
+  coins: z.coerce.number().int().min(0).max(1_000_000),
+});
+
+export type AdminCreateUserInput = z.infer<typeof adminCreateUserSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type PredictionInput = z.infer<typeof predictionSchema>;
